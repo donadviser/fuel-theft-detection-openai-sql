@@ -44,14 +44,78 @@ FROM curated_fact_fuel_transaction
 """
 
 
-SCORING_VIEW_SQL = """
-CREATE OR REPLACE VIEW vw_theft_confidence AS
+BASELINE_VIEW_SQL = """
+CREATE OR REPLACE VIEW vw_vehicle_fuel_baseline AS
 SELECT
     vehicle_id,
     transaction_timestamp,
-    overfill_flag,
-    short_distance_refuel_flag,
-    overfill_flag * 60
-    + short_distance_refuel_flag * 40 AS theft_confidence_score
-FROM vw_fuel_rules
+    fuel_volume_litres,
+
+    AVG(fuel_volume_litres) OVER (
+        PARTITION BY vehicle_id
+        ORDER BY transaction_timestamp
+        ROWS BETWEEN 10 PRECEDING AND 1 PRECEDING
+    ) AS avg_fuel_last_10,
+
+    STDDEV_SAMP(fuel_volume_litres) OVER (
+        PARTITION BY vehicle_id
+        ORDER BY transaction_timestamp
+        ROWS BETWEEN 10 PRECEDING AND 1 PRECEDING
+    ) AS stddev_fuel_last_10
+
+FROM curated_fact_fuel_transaction
 """
+
+
+DEVIATION_VIEW_SQL = """
+CREATE OR REPLACE VIEW vw_fuel_deviation AS
+SELECT
+    vehicle_id,
+    transaction_timestamp,
+    fuel_volume_litres,
+    avg_fuel_last_10,
+    stddev_fuel_last_10,
+
+    CASE
+        WHEN stddev_fuel_last_10 IS NULL OR stddev_fuel_last_10 = 0
+        THEN NULL
+        ELSE
+            (fuel_volume_litres - avg_fuel_last_10)
+            / stddev_fuel_last_10
+    END AS fuel_z_score,
+
+    CASE
+        WHEN stddev_fuel_last_10 IS NULL
+        THEN 0
+        WHEN (fuel_volume_litres - avg_fuel_last_10)
+                / stddev_fuel_last_10 > 3
+        THEN 1
+        ELSE 0
+    END AS behavioural_anomaly_flag
+
+FROM vw_vehicle_fuel_baseline
+"""
+
+
+SCORING_VIEW_SQL = """
+CREATE OR REPLACE VIEW vw_theft_confidence AS
+SELECT
+    r.vehicle_id,
+    r.transaction_timestamp,
+
+    r.overfill_flag,
+    r.short_distance_refuel_flag,
+    d.behavioural_anomaly_flag,
+
+    r.overfill_flag * 40
+    + r.short_distance_refuel_flag * 30
+    + d.behavioural_anomaly_flag * 30
+    AS theft_confidence_score
+
+FROM vw_fuel_rules r
+LEFT JOIN vw_fuel_deviation d
+    ON r.vehicle_id = d.vehicle_id
+   AND r.transaction_timestamp = d.transaction_timestamp
+"""
+
+
