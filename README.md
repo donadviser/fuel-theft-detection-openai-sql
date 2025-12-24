@@ -36,26 +36,32 @@ Azure only becomes necessary for:
 ```
 fuel-openai-monitoring/
 │
-├── app/
-│   ├── main.py              # FastAPI entry
-│   ├── llm/
-│   │   ├── client.py        # OpenAI / local LLM abstraction
-│   │   ├── prompts.py
-│   │   └── parser.py
-│   ├── sql/
-│   │   ├── validator.py
-│   │   ├── executor.py
-│   │   └── schema.py
-│   ├── logic/
-│   │   ├── scoring.py
-│   │   ├── baselines.py
-│   │   └── rules.py
-│   ├── logging/
-│   │   └── interactions.py
-│   └── config.py
+├── src/
+│   └── app/
+│       ├── main.py              # FastAPI entry
+│       ├── llm/
+│       │   ├── client.py        # OpenAI / local LLM abstraction
+│       │   ├── prompts.py
+│       │   └── parser.py
+│       ├── sql/
+│       │   ├── validator.py
+│       │   ├── executor.py
+│       │   └── schema.py
+│       ├── logic/
+│       │   ├── scoring.py
+│       │   ├── baselines.py
+│       │   └── rules.py
+│       ├── logging/
+│       │   └── interactions.py
+│       └── config.py
 │
 ├── data/
 │   └── synthetic/
+│
+├── scripts/
+│   ├── init_local_db.py
+│   └── run_query.py
+│
 ├── tests/
 ├── notebooks/
 └── README.md

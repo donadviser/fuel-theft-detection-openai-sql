@@ -1,6 +1,6 @@
 # app/init_local_db.py
 
-from sql.executor import initialise_database
+from app.sql.executor import initialise_database
 
 
 initialise_database()

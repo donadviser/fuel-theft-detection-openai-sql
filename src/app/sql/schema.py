@@ -97,8 +97,8 @@ FROM vw_vehicle_fuel_baseline
 """
 
 
-SCORING_VIEW_SQL = """
-CREATE OR REPLACE VIEW vw_theft_confidence AS
+RULE_COUNT_VIEW_SQL = """
+CREATE OR REPLACE VIEW vw_theft_rule_count AS
 SELECT
     r.vehicle_id,
     r.transaction_timestamp,
@@ -107,10 +107,10 @@ SELECT
     r.short_distance_refuel_flag,
     d.behavioural_anomaly_flag,
 
-    r.overfill_flag * 40
-    + r.short_distance_refuel_flag * 30
-    + d.behavioural_anomaly_flag * 30
-    AS theft_confidence_score
+    COALESCE(r.overfill_flag, 0)
+    + COALESCE(r.short_distance_refuel_flag, 0)
+    + COALESCE(d.behavioural_anomaly_flag, 0)
+        AS triggered_rule_count
 
 FROM vw_fuel_rules r
 LEFT JOIN vw_fuel_deviation d
@@ -119,3 +119,38 @@ LEFT JOIN vw_fuel_deviation d
 """
 
 
+
+SCORING_VIEW_SQL = """
+CREATE OR REPLACE VIEW vw_theft_confidence AS
+SELECT
+    vehicle_id,
+    transaction_timestamp,
+
+    overfill_flag,
+    short_distance_refuel_flag,
+    behavioural_anomaly_flag,
+    triggered_rule_count,
+
+    CASE
+        WHEN triggered_rule_count = 0 THEN 0
+        WHEN triggered_rule_count = 1 THEN 30
+        WHEN triggered_rule_count = 2 THEN 70
+        WHEN triggered_rule_count >= 3 THEN 100
+    END AS theft_confidence_score
+
+FROM vw_theft_rule_count
+"""
+
+
+
+ALLOWED_VIEWS = {
+    "vw_theft_confidence": {
+        "vehicle_id",
+        "transaction_timestamp",
+        "theft_confidence_score",
+        "triggered_rule_count",
+        "overfill_flag",
+        "short_distance_refuel_flag",
+        "behavioural_anomaly_flag",
+    }
+}

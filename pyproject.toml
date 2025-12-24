@@ -5,7 +5,16 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "dotenv>=0.9.9",
     "duckdb>=1.4.3",
     "numpy>=2.3.5",
+    "openai>=2.14.0",
     "pandas>=2.3.3",
+    "pytest>=9.0.2",
 ]
+
+[tool.uv]
+package = true
+
+[tool.setuptools]
+package-dir = {"" = "src"}
